@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: performance
+      POSTGRES_PASSWORD: performance
+      POSTGRES_DB: performance
+    ports: ["5432:5432"]
+    volumes: ["performance-db:/var/lib/postgresql/data"]
+  app:
+    image: node:20-alpine
+    working_dir: /app
+    command: sh -c "npm install && npx prisma generate && npx prisma migrate deploy && npm run db:seed && npm run dev"
+    environment:
+      DATABASE_URL: postgresql://performance:performance@db:5432/performance?schema=public
+    ports: ["3000:3000", "5000:5000"]
+    volumes: [".:/app"]
+    depends_on: [db]
+volumes:
+  performance-db:

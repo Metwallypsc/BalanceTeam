@@ -1,0 +1,16 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+
+enum Role { EXECUTIVE_SPONSOR PRODUCT_MANAGER TEAM_LEADER DEVELOPER BUSINESS_STAKEHOLDER }
+enum ObjectiveLevel { COMPANY DEPARTMENT TEAM }
+enum ObjectiveStatus { DRAFT ACTIVE COMPLETED CANCELLED }
+
+model Department { id String @id @default(cuid()); name String @unique; users User[]; objectives Objective[]; createdAt DateTime @default(now()) }
+model User { id String @id @default(cuid()); name String; email String @unique; role Role; active Boolean @default(true); departmentId String?; department Department? @relation(fields: [departmentId], references: [id]); ownedObjectives Objective[] @relation("ObjectiveOwner"); keyResults KeyResult[]; kpis KPI[]; racis RACI[]; createdAt DateTime @default(now()) }
+model Quarter { id String @id @default(cuid()); name String @unique; startsAt DateTime; endsAt DateTime; objectives Objective[]; reports Report[] }
+model Objective { id String @id @default(cuid()); title String; description String; level ObjectiveLevel; status ObjectiveStatus @default(DRAFT); ownerId String; owner User @relation("ObjectiveOwner", fields: [ownerId], references: [id]); departmentId String?; department Department? @relation(fields: [departmentId], references: [id]); quarterId String; quarter Quarter @relation(fields: [quarterId], references: [id]); keyResults KeyResult[]; createdAt DateTime @default(now()); updatedAt DateTime @updatedAt }
+model KeyResult { id String @id @default(cuid()); title String; description String; measurementType String; startingValue Float; targetValue Float; currentValue Float; ownerId String; owner User @relation(fields: [ownerId], references: [id]); objectiveId String; objective Objective @relation(fields: [objectiveId], references: [id], onDelete: Cascade); createdAt DateTime @default(now()) }
+model KPI { id String @id @default(cuid()); name String; description String; category String; formula String; target Float; currentValue Float; ownerId String; owner User @relation(fields: [ownerId], references: [id]); frequency String; dataSource String; status String; values KPIValue[]; createdAt DateTime @default(now()) }
+model KPIValue { id String @id @default(cuid()); value Float; recordedAt DateTime @default(now()); kpiId String; kpi KPI @relation(fields: [kpiId], references: [id], onDelete: Cascade) }
+model RACI { id String @id @default(cuid()); activity String; role Role; assignment String; userId String?; user User? @relation(fields: [userId], references: [id]); createdAt DateTime @default(now()) }
+model Report { id String @id @default(cuid()); name String; type String; status String @default("READY"); quarterId String?; quarter Quarter? @relation(fields: [quarterId], references: [id]); createdAt DateTime @default(now()) }
